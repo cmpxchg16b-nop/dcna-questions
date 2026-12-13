@@ -20,6 +20,12 @@
 - 扩展 `exams/exam.xsd` 和 Go 题库模型：题目支持多值业务 `label`、整体 `explanation` 与多条 `reference`，选择题选项支持独立 `explanation`；旧 XML 结构保持兼容。
 - DCNA 第 1 题新增完整元数据示范：5 个业务标签、全部 5 个选项的正误理由、整体解析及 RFC 1997／RFC 4271 参考链接；未开展其余 31 题的全库补齐。
 - 练习模式在点击“检查”后展示逐项解析、整体解析和参考资料，支持随机选项顺序，并将选项控件与解析文本顶部对齐。
+- 新增根目录 `docker-compose.yaml` 示例，Compose 项目名为 `exam-server`，启动参数对齐 VPS 上的 `exam-server.service`，端口为 `18971`，并提供运行时配置、签名目录挂载及 `.env`／`.env.local` 注入方式。
+
+### Changed
+
+- Dockerfile 新增前端静态构建 stage，依据锁文件安装依赖并生成 `web/exam-lab/out`，再交由 Go builder 嵌入；多平台镜像构建不再依赖宿主机预先生成前端产物，构建上下文会排除宿主机 `.next` 和 `out`。
+- 容器默认启动参数对齐 `vie1` 的 `exam-server.service`，内置 `assets`、`exams-dn42`、`exams-ncc-arl` 和 `exams-carc`；`serverConfig.xml`、签名证书私钥及 dotenv 文件不进入构建上下文或镜像，改由运行时挂载或注入。
 
 ### Fixed
 
@@ -33,9 +39,14 @@
 
 - 回写 `docs/DCNA题库长期提升演进追踪.md`：完成 `DCNA-QA-001`—`DCNA-QA-004`，补充第 10、30、35 题的技术依据、实际答案变化、英文校对范围、验证结果和变更台账。
 - 更新 README 的 XML 编写说明及 DCNA 演进文档：记录 `DCNA-META-001` 已完成、元数据展示边界、1/32 实际覆盖率，并新增后续全库补齐任务 `DCNA-META-002`。
+- 更新 README 容器运行说明，改用 Compose 示例和 `18971` 端口，说明运行时配置、签名密钥及非 root 用户的读取权限要求。
+- 回写 `docs/DCNA题库长期提升演进追踪.md` 的容器默认资源打包台账；本轮未修改题库 XML、答案、题量或领域分布。
+- 更新 `AGENTS.md`：合并通用最小改动与格式化纪律，明确禁止无意义格式收尾、禁止覆盖已有成果、禁止脚本／重定向／下载覆盖受追踪文件，并补充异常大 diff 处置和按需跨会话 note 规则；通读参考项目 `.ai/memories/1.md`—`8.md` 后，进一步记录 YAML 覆盖事故的完整因果链、配置漂移与重建风险、停止信号和恢复证明要求；未搬入 Ansible/Kubernetes 专属部署条款。
 
 ### Testing
 
+- 本轮容器部署变更：`docker compose -f docker-compose.yaml config --quiet` 通过；`linux/arm64` 本地镜像构建通过；使用 `serverConfig.xml.example` 运行时挂载完成容器冒烟，首页和认证后的 `/api/examdocs` 均返回 200，成功加载 DC-01（32 题）、3 份 NCC-ARL 和 3 份 CARC，共 7 份考试；`go test ./...` 全部通过。未在本轮重新推送远端镜像。
+- Dockerfile 内的前端 `npm ci`、`npm run build` 及两种目标架构的 Go 编译均通过；通过指定 HTTP 代理执行 `docker buildx build --platform linux/amd64,linux/arm64 --push`，成功推送 `registry.tiancha.me/examserver:12131706`。`docker buildx imagetools inspect` 确认远端清单包含 `linux/amd64` 和 `linux/arm64`，清单 digest 为 `sha256:edd23b3b66fe1bf7e93d9b2e8f730dbdced3757b1917268a9d3fb4d8a5cfeb1f`。
 - `xmllint --noout --schema exams/exam.xsd exams-dn42/dcna-dc-01.xml`：通过；另外 8 份现有 XML 也全部通过扩展后的 Schema，确认旧结构兼容。
 - `go test ./...`：通过，包含 E2E、元数据 XML 往返、业务标签保留及检查前解析防泄露等回归。
 - `npm run lint`、`npm run build`：通过；`go build -o bin/server ./cmd/server`：通过，浏览器验证使用包含最新前端的二进制。

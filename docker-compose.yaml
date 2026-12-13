@@ -1,0 +1,33 @@
+name: exam-server
+
+services:
+  exam-server:
+    image: registry.tiancha.me/examserver:12131706
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: exam-server
+    working_dir: /app
+    command:
+      - --addr=:18971
+      - --assets-dir=assets
+      - --load-exam-dir=exams-dn42
+      - --load-exam-dir=exams-ncc-arl
+      - --load-exam-dir=exams-carc
+      - --config-xml=serverConfig.xml
+      - --sysadmin-email=i@exploro.one
+    ports:
+      - "18971:18971"
+    env_file:
+      # Same optional dotenv precedence as the systemd deployment.
+      - path: .env
+        required: false
+      - path: .env.local
+        required: false
+    volumes:
+      # Runtime-only configuration and signing key pair; never baked into the image.
+      - ./serverConfig.xml:/app/serverConfig.xml:ro
+      - ./signing:/app/signing:ro
+    restart: on-failure
+    security_opt:
+      - no-new-privileges:true

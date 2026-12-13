@@ -250,14 +250,20 @@ learning-management system.
 
 ## Running it
 
-The fastest way is the container image, which bundles the built-in exams:
+The fastest way is Docker Compose. The image bundles the static assets and the
+three exam directories used by the default command. Prepare a local `.env`
+containing `JWT_SECRET`, plus a `serverConfig.xml` (you can start from
+`serverConfig.xml.example`), then run:
 
 ```sh
-docker build -t exam-server .
-docker run --rm -p 8080:8080 -e JWT_SECRET=change-me exam-server
+docker compose up --build
 ```
 
-Then open <http://localhost:8080>, sign in as a visitor, and start a session.
+Compose mounts `serverConfig.xml` and `signing/` read-only at runtime; neither
+is copied into the image. If `<tlsCertKeyStore/>` is enabled, provide
+`signing/cert.pem` and `signing/key.pem`, both readable by container UID 65532.
+
+Then open <http://localhost:18971>, sign in as a visitor, and start a session.
 
 To run from source instead:
 
