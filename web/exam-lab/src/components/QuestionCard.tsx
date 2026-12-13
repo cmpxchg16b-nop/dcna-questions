@@ -93,6 +93,17 @@ export default function QuestionCard({
           : undefined
     : undefined;
 
+  // controlSx keeps a choice's bullet on the label's first line while the
+  // label may grow tall (option image, "Check" verdict, rationale): the
+  // FormControlLabels below are top-aligned so the bullet does not drift to
+  // the middle of the whole block, but a top-aligned control is 42px tall
+  // (24px icon plus 9px padding on each side) against a 24px body1 line box,
+  // which would leave the icon's center half that difference (9px) below the
+  // text's. Shifting the box up by 9px and giving the same amount back below
+  // re-centers the control — icon, ripple and hit area — on the first line
+  // without changing the row height.
+  const controlSx = { mt: "-9px", mb: "9px" };
+
   // optionMarker renders the per-option verdict once the assessment is on
   // screen: "Correct answer" in green, the candidate's own answer in red when
   // it is wrong — or both, in green, when they coincide. Typography's color
@@ -164,7 +175,12 @@ export default function QuestionCard({
   return (
     <Card>
       <CardContent>
-        <Typography gutterBottom>
+        {/* mb: 2 separates the stem from whatever follows it — exhibits, the
+            "Check" verdict, or the answer area. Typography's gutterBottom
+            (0.35em, ~5.6px) leaves the first option crowding the last line of
+            a multi-line stem; 2 matches the 16px rhythm the exhibits and the
+            verdict already use around the options. */}
+        <Typography sx={{ mb: 2 }}>
           {questionNumber}. {question.description.text}
         </Typography>
         {question.exhibits?.map((exhibit, idx) => (
@@ -202,7 +218,7 @@ export default function QuestionCard({
               <FormControlLabel
                 key={option.id}
                 value={option.id}
-                control={<Radio />}
+                control={<Radio sx={controlSx} />}
                 label={optionLabel(option)}
                 disabled={disabled}
                 sx={{ alignItems: "flex-start" }}
@@ -219,6 +235,7 @@ export default function QuestionCard({
                   <Checkbox
                     checked={selected.includes(option.id)}
                     onChange={(e) => toggle(option.id, e.target.checked)}
+                    sx={controlSx}
                   />
                 }
                 label={optionLabel(option)}
@@ -261,7 +278,13 @@ export default function QuestionCard({
               component="section"
               aria-label={t("question.explanation")}
               data-testid="question-feedback"
-              sx={{ mt: 2, p: 2, border: 1, borderColor: "divider", borderRadius: 1 }}
+              sx={{
+                mt: 2,
+                p: 2,
+                border: 1,
+                borderColor: "divider",
+                borderRadius: 1,
+              }}
             >
               {gradedQuestion.explanation && (
                 <>
